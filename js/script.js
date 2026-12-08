@@ -1,4 +1,4 @@
-// Класс js включает анимации появления (в CSS блок 11)
+﻿// Класс js включает анимации появления (в CSS блок 11)
 document.documentElement.classList.add('js');
 
 const burger = document.getElementById('burger');
@@ -350,4 +350,461 @@ PLAN_DATA.forEach((plan) => {
 });
 
 selectPlan(PLAN_DATA[0].id);
+
+/* ============================================================
+   Учебный трек: карта модулей, уроки, задания, XP и стрик
+   Данные курса лежат в js/data.js (TRACK_DATA)
+   ============================================================ */
+
+const trackMap = document.getElementById('trackMap');
+const lessonScreen = document.getElementById('lessonScreen');
+const lessonScreenInner = document.getElementById('lessonScreenInner');
+
+const PROGRESS_KEY = 'ai-careers-track';
+const STREAK_KEY = 'ai-careers-streak';
+
+// Все уроки плоским списком — так проще считать прогресс и порядок
+const ALL_LESSONS = TRACK_DATA.modules.flatMap((module, moduleIndex) =>
+  module.lessons.map((lesson, lessonIndex) => ({
+    ...lesson,
+    moduleId: module.id,
+    moduleTitle: module.title,
+    moduleIndex,
+    lessonIndex
+  }))
+);
+
+function loadTrackState() {
+  try {
+    const state = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
+    return {
+      done: state.done || [],
+      xp: state.xp || 0
+    };
+  } catch (error) {
+    return { done: [], xp: 0 };
+  }
+}
+
+function saveTrackState(state) {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(state));
+  } catch (error) {
+    // приватный режим браузера — прогресс просто не сохранится
+  }
+}
+
+// Стрик: сколько дней подряд пользователь занимался
+function loadStreak() {
+  try {
+    return JSON.parse(localStorage.getItem(STREAK_KEY)) || { days: 0, last: '' };
+  } catch (error) {
+    return { days: 0, last: '' };
+  }
+}
+
+function touchStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  const streak = loadStreak();
+  if (streak.last === today) return streak;
+
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const days = streak.last === yesterday ? streak.days + 1 : 1;
+  const next = { days, last: today };
+
+  try {
+    localStorage.setItem(STREAK_KEY, JSON.stringify(next));
+  } catch (error) {
+    // ничего не делаем
+  }
+
+  return next;
+}
+
+// Урок открыт, если это первый урок или предыдущий уже пройден
+function isLessonUnlocked(index, done) {
+  return index === 0 || done.includes(ALL_LESSONS[index - 1].id);
+}
+
+function lessonStatus(index, done) {
+  if (done.includes(ALL_LESSONS[index].id)) return 'done';
+  if (isLessonUnlocked(index, done)) return 'current';
+  return 'locked';
+}
+
+function renderTrackStats() {
+  const state = loadTrackState();
+  const streak = loadStreak();
+  const total = ALL_LESSONS.length;
+  const percent = total ? Math.round((state.done.length / total) * 100) : 0;
+
+  document.getElementById('trackPercent').textContent = percent + '%';
+  document.getElementById('trackDone').textContent = state.done.length;
+  document.getElementById('trackTotal').textContent = total;
+  document.getElementById('trackXp').textContent = state.xp + ' XP';
+  document.getElementById('trackStreak').textContent = '🔥 ' + streak.days;
+  document.getElementById('trackProgressBar').style.width = percent + '%';
+}
+
+function renderTrackMap() {
+  const state = loadTrackState();
+  let lessonCounter = 0;
+
+  trackMap.innerHTML = TRACK_DATA.modules.map((module, moduleIndex) => {
+    const lessonsHtml = module.lessons.map((lesson) => {
+      const index = lessonCounter++;
+      const status = lessonStatus(index, state.done);
+      const statusText = status === 'done' ? 'Пройден' : status === 'current' ? 'Начать' : 'Закрыт';
+      const icon = status === 'done' ? '✓' : status === 'locked' ? '🔒' : lessonCounter;
+
+      return '<button class="map-node ' + status + '" type="button" data-index="' + index + '">' +
+        '<span class="map-node-dot">' + icon + '</span>' +
+        '<span class="map-node-body">' +
+          '<span class="map-node-title">' + lesson.title + '</span>' +
+          '<span class="map-node-meta">' + statusText + ' · ' + lesson.xp + ' XP · ' + lesson.steps.length + ' задания</span>' +
+        '</span>' +
+      '</button>';
+    }).join('');
+
+    const moduleDone = module.lessons.every((lesson) => state.done.includes(lesson.id));
+
+    return '<section class="map-module' + (moduleDone ? ' complete' : '') + '">' +
+      '<header class="map-module-head">' +
+        '<span class="map-module-icon">' + module.icon + '</span>' +
+        '<div>' +
+          '<h3>Модуль ' + (moduleIndex + 1) + '. ' + module.title + '</h3>' +
+          '<p>' + module.subtitle + '</p>' +
+        '</div>' +
+      '</header>' +
+      '<div class="map-nodes">' + lessonsHtml + '</div>' +
+    '</section>';
+  }).join('');
+
+  trackMap.querySelectorAll('.map-node').forEach((node) => {
+    node.addEventListener('click', () => openLesson(Number(node.dataset.index)));
+  });
+}
+
+function refreshTrack() {
+  renderTrackStats();
+  renderTrackMap();
+}
+
+function closeLessonScreen() {
+  lessonScreen.hidden = true;
+  document.body.classList.remove('no-scroll');
+  refreshTrack();
+}
+
+function openLesson(index) {
+  const state = loadTrackState();
+  if (!isLessonUnlocked(index, state.done)) return;
+
+  lessonScreen.hidden = false;
+  document.body.classList.add('no-scroll');
+  startLessonStep(index, 0);
+  lessonScreen.scrollTop = 0;
+}
+
+// Универсальный экран урока: шапка + прогресс + текущий шаг
+function renderLessonShell(index, stepIndex, bodyHtml, actionsHtml) {
+  const lesson = ALL_LESSONS[index];
+  const total = lesson.steps.length;
+
+  const dots = lesson.steps.map((step, i) =>
+    '<span class="' + (i < stepIndex ? 'passed' : i === stepIndex ? 'active' : '') + '"></span>'
+  ).join('');
+
+  lessonScreenInner.innerHTML =
+    '<header class="lesson-top">' +
+      '<button class="lesson-close" type="button" data-action="close" aria-label="Закрыть урок">×</button>' +
+      '<div class="lesson-top-info">' +
+        '<span class="lesson-top-module">' + lesson.moduleTitle + '</span>' +
+        '<span class="lesson-top-title">' + lesson.title + '</span>' +
+      '</div>' +
+      '<span class="lesson-xp">+' + lesson.xp + ' XP</span>' +
+    '</header>' +
+    '<div class="lesson-dots">' + dots + '</div>' +
+    '<div class="lesson-body">' + bodyHtml + '</div>' +
+    '<footer class="lesson-footer" id="lessonFooter">' + actionsHtml + '</footer>';
+
+  lessonScreenInner.querySelector('[data-action="close"]')
+    .addEventListener('click', closeLessonScreen);
+}
+
+function startLessonStep(index, stepIndex) {
+  const lesson = ALL_LESSONS[index];
+  const step = lesson.steps[stepIndex];
+  const isLast = stepIndex === lesson.steps.length - 1;
+  const nextLabel = isLast ? 'Завершить урок' : 'Продолжить';
+
+  if (step.type === 'theory') {
+    renderLessonShell(index, stepIndex,
+      '<h3 class="step-title">' + step.title + '</h3>' +
+      '<p class="step-text">' + step.text + '</p>',
+      '<button class="btn btn-primary lesson-next" type="button">' + nextLabel + '</button>'
+    );
+    lessonScreenInner.querySelector('.lesson-next').addEventListener('click', () => goNext(index, stepIndex));
+    return;
+  }
+
+  if (step.type === 'choice') {
+    renderChoiceStep(index, stepIndex);
+    return;
+  }
+
+  if (step.type === 'input') {
+    renderInputStep(index, stepIndex);
+    return;
+  }
+
+  if (step.type === 'order') {
+    renderOrderStep(index, stepIndex);
+    return;
+  }
+}
+
+function goNext(index, stepIndex) {
+  const lesson = ALL_LESSONS[index];
+
+  if (stepIndex + 1 < lesson.steps.length) {
+    startLessonStep(index, stepIndex + 1);
+    lessonScreen.scrollTop = 0;
+  } else {
+    finishLesson(index);
+  }
+}
+
+function finishLesson(index) {
+  const lesson = ALL_LESSONS[index];
+  const state = loadTrackState();
+  const isFirstTime = !state.done.includes(lesson.id);
+
+  if (isFirstTime) {
+    state.done.push(lesson.id);
+    state.xp += lesson.xp;
+    saveTrackState(state);
+  }
+
+  const streak = touchStreak();
+  const nextLesson = ALL_LESSONS[index + 1];
+
+  renderLessonShell(index, lesson.steps.length,
+    '<div class="lesson-finish">' +
+      '<div class="finish-emoji">🎉</div>' +
+      '<h3>Урок пройден!</h3>' +
+      '<p>+' + (isFirstTime ? lesson.xp : 0) + ' XP · серия ' + streak.days + ' дн. подряд</p>' +
+      '<div class="finish-stats">' +
+        '<span>Всего: ' + state.xp + ' XP</span>' +
+        '<span>Уроков: ' + state.done.length + ' из ' + ALL_LESSONS.length + '</span>' +
+      '</div>' +
+    '</div>',
+    '<button class="btn btn-ghost lesson-next" type="button">' +
+      (nextLesson ? 'Следующий урок' : 'Вернуться к карте') +
+    '</button>'
+  );
+
+  lessonScreenInner.querySelector('.lesson-next').addEventListener('click', () => {
+    if (nextLesson) {
+      closeLessonScreen();
+      openLesson(index + 1);
+    } else {
+      closeLessonScreen();
+      document.getElementById('lessons').scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+}
+
+// --- Задание: выбор варианта ---
+function renderChoiceStep(index, stepIndex) {
+  const step = ALL_LESSONS[index].steps[stepIndex];
+  let selected = null;
+  let answered = false;
+
+  const optionsHtml = step.options.map((option, i) =>
+    '<button class="answer-option" type="button" data-option="' + i + '">' +
+      '<span class="answer-key">' + (i + 1) + '</span>' +
+      '<span>' + option + '</span>' +
+    '</button>'
+  ).join('');
+
+  renderLessonShell(index, stepIndex,
+    '<h3 class="step-title">' + step.question + '</h3>' +
+    '<div class="answer-list">' + optionsHtml + '</div>' +
+    '<div class="answer-feedback" hidden></div>',
+    '<button class="btn btn-primary lesson-next" type="button" disabled>Проверить</button>'
+  );
+
+  const nextButton = lessonScreenInner.querySelector('.lesson-next');
+  const feedback = lessonScreenInner.querySelector('.answer-feedback');
+
+  lessonScreenInner.querySelectorAll('.answer-option').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (answered) return;
+      selected = Number(button.dataset.option);
+      lessonScreenInner.querySelectorAll('.answer-option').forEach((other) => other.classList.remove('selected'));
+      button.classList.add('selected');
+      nextButton.disabled = false;
+    });
+  });
+
+  nextButton.addEventListener('click', () => {
+    if (selected === null) return;
+
+    if (!answered) {
+      answered = true;
+      const isRight = selected === step.correct;
+
+      lessonScreenInner.querySelectorAll('.answer-option').forEach((button) => {
+        const optionIndex = Number(button.dataset.option);
+        button.disabled = true;
+        button.classList.remove('selected');
+        if (optionIndex === step.correct) button.classList.add('correct');
+        if (optionIndex === selected && !isRight) button.classList.add('wrong');
+      });
+
+      feedback.hidden = false;
+      feedback.className = 'answer-feedback ' + (isRight ? 'ok' : 'bad');
+      feedback.innerHTML = '<strong>' + (isRight ? 'Верно' : 'Не совсем') + '</strong>' + step.explanation;
+
+      nextButton.textContent = 'Продолжить';
+      return;
+    }
+
+    goNext(index, stepIndex);
+  });
+}
+
+// --- Задание: ввод ответа ---
+function renderInputStep(index, stepIndex) {
+  const step = ALL_LESSONS[index].steps[stepIndex];
+  let answered = false;
+
+  renderLessonShell(index, stepIndex,
+    '<h3 class="step-title">' + step.question + '</h3>' +
+    '<input class="answer-input" id="answerInput" type="text" autocomplete="off" spellcheck="false" placeholder="' + (step.placeholder || 'Ответ') + '">' +
+    '<div class="answer-feedback" hidden></div>',
+    '<button class="btn btn-primary lesson-next" type="button" disabled>Проверить</button>'
+  );
+
+  const input = lessonScreenInner.querySelector('.answer-input');
+  const nextButton = lessonScreenInner.querySelector('.lesson-next');
+  const feedback = lessonScreenInner.querySelector('.answer-feedback');
+
+  const normalize = (text) => text.toLowerCase().replace(/\s+/g, ' ').trim().replace(/;$/, '');
+  const accepted = step.answer.map(normalize);
+
+  input.addEventListener('input', () => {
+    nextButton.disabled = input.value.trim() === '';
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !nextButton.disabled) nextButton.click();
+  });
+
+  input.focus();
+
+  nextButton.addEventListener('click', () => {
+    if (!answered) {
+      answered = true;
+      const isRight = accepted.includes(normalize(input.value));
+
+      input.disabled = true;
+      input.classList.add(isRight ? 'correct' : 'wrong');
+
+      feedback.hidden = false;
+      feedback.className = 'answer-feedback ' + (isRight ? 'ok' : 'bad');
+      feedback.innerHTML = '<strong>' + (isRight ? 'Верно' : 'Не совсем') + '</strong>' + step.explanation;
+
+      nextButton.textContent = 'Продолжить';
+      return;
+    }
+
+    goNext(index, stepIndex);
+  });
+}
+
+// --- Задание: расставить по порядку ---
+function renderOrderStep(index, stepIndex) {
+  const step = ALL_LESSONS[index].steps[stepIndex];
+  let answered = false;
+
+  // Перемешиваем элементы один раз при показе задания
+  const shuffled = step.items
+    .map((text, i) => ({ text, id: i }))
+    .sort(() => Math.random() - 0.5);
+
+  const itemsHtml = shuffled.map((item) =>
+    '<button class="order-item" type="button" data-id="' + item.id + '">' + item.text + '</button>'
+  ).join('');
+
+  renderLessonShell(index, stepIndex,
+    '<h3 class="step-title">' + step.question + '</h3>' +
+    '<p class="step-hint">Нажимайте в нужном порядке — выбранные элементы встанут в очередь.</p>' +
+    '<div class="order-pool">' + itemsHtml + '</div>' +
+    '<div class="order-answer" id="orderAnswer"></div>' +
+    '<div class="answer-feedback" hidden></div>',
+    '<div class="lesson-footer-group">' +
+      '<button class="btn btn-ghost order-reset" type="button">Сбросить</button>' +
+      '<button class="btn btn-primary lesson-next" type="button" disabled>Проверить</button>' +
+    '</div>'
+  );
+
+  const pool = lessonScreenInner.querySelector('.order-pool');
+  const answerBox = lessonScreenInner.querySelector('#orderAnswer');
+  const nextButton = lessonScreenInner.querySelector('.lesson-next');
+  const resetButton = lessonScreenInner.querySelector('.order-reset');
+  const feedback = lessonScreenInner.querySelector('.answer-feedback');
+  let chosen = [];
+
+  function sync() {
+    answerBox.innerHTML = chosen.map((id, i) =>
+      '<span class="order-chip"><b>' + (i + 1) + '</b>' + step.items[id] + '</span>'
+    ).join('');
+    nextButton.disabled = chosen.length !== step.items.length;
+  }
+
+  pool.querySelectorAll('.order-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      if (answered || item.disabled) return;
+      chosen.push(Number(item.dataset.id));
+      item.disabled = true;
+      item.classList.add('picked');
+      sync();
+    });
+  });
+
+  resetButton.addEventListener('click', () => {
+    if (answered) return;
+    chosen = [];
+    pool.querySelectorAll('.order-item').forEach((item) => {
+      item.disabled = false;
+      item.classList.remove('picked');
+    });
+    sync();
+  });
+
+  nextButton.addEventListener('click', () => {
+    if (!answered) {
+      answered = true;
+      const isRight = chosen.every((id, i) => id === i);
+
+      feedback.hidden = false;
+      feedback.className = 'answer-feedback ' + (isRight ? 'ok' : 'bad');
+      feedback.innerHTML = '<strong>' + (isRight ? 'Верно' : 'Порядок другой') + '</strong>' +
+        (isRight ? step.explanation : 'Правильный порядок: ' + step.items.map((t, i) => (i + 1) + '. ' + t).join(' → ') + '. ' + step.explanation);
+
+      resetButton.hidden = true;
+      nextButton.textContent = 'Продолжить';
+      return;
+    }
+
+    goNext(index, stepIndex);
+  });
+
+  sync();
+}
+
+refreshTrack();
+
 

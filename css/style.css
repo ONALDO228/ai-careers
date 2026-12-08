@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    1. Переменные и базовые стили
    ============================================================ */
 :root {
@@ -1085,5 +1085,675 @@ h2 {
   .plan-tab {
     padding: 9px 13px;
     font-size: 11px;
+  }
+}
+
+/* ============================================================
+   14. Учебный трек: шапка, статистика, карта модулей
+   ============================================================ */
+body.no-scroll {
+  overflow: hidden;
+}
+
+.track-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.track-head-info {
+  max-width: 620px;
+}
+
+.track-desc {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+}
+
+.track-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(92px, auto));
+  gap: 10px;
+}
+
+.track-stat {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  text-align: center;
+}
+
+.track-stat strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.track-stat span {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.track-stat i {
+  font-style: normal;
+}
+
+.track-progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin-bottom: 34px;
+}
+
+.track-progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+  transition: width 0.4s ease;
+}
+
+.track-map {
+  display: grid;
+  gap: 22px;
+}
+
+.map-module {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.05), transparent 40%), var(--surface);
+}
+
+.map-module.complete {
+  border-color: rgba(110, 231, 183, 0.35);
+}
+
+.map-module-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.map-module-icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: rgba(167, 139, 250, 0.12);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.map-module-head h3 {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.map-module-head p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 300;
+}
+
+.map-nodes {
+  display: grid;
+  gap: 10px;
+}
+
+/* Узел урока: пройден / текущий / заблокирован */
+.map-node {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgba(26, 35, 64, 0.55);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.map-node:hover:not(.locked) {
+  transform: translateX(4px);
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.map-node-dot {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  border: 2px solid var(--border-strong);
+  background: rgba(167, 139, 250, 0.1);
+  color: var(--accent);
+}
+
+.map-node-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.map-node-meta {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 300;
+}
+
+.map-node.done {
+  border-color: rgba(110, 231, 183, 0.35);
+}
+
+.map-node.done .map-node-dot {
+  border-color: var(--level-junior);
+  background: rgba(110, 231, 183, 0.14);
+  color: var(--level-junior);
+}
+
+.map-node.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.12);
+}
+
+.map-node.current .map-node-dot {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  animation: nodePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(167, 139, 250, 0); }
+}
+
+.map-node.locked {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.map-node.locked .map-node-dot {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ============================================================
+   15. Экран урока
+   ============================================================ */
+.lesson-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(11, 16, 32, 0.96);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+.lesson-screen[hidden] {
+  display: none;
+}
+
+.lesson-screen-inner {
+  width: 100%;
+  max-width: 760px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  display: flex;
+  flex-direction: column;
+}
+
+.lesson-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.lesson-close {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.lesson-close:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.lesson-top-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lesson-top-module {
+  display: block;
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lesson-top-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lesson-xp {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.lesson-dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 30px;
+}
+
+.lesson-dots span {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  transition: background 0.3s;
+}
+
+.lesson-dots span.passed {
+  background: var(--accent-hover);
+}
+
+.lesson-dots span.active {
+  background: var(--accent);
+}
+
+.lesson-body {
+  flex: 1;
+}
+
+.step-title {
+  margin-bottom: 18px;
+  font-size: clamp(1.1rem, 2.6vw, 1.5rem);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.step-text {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.85;
+}
+
+.step-hint {
+  margin: -8px 0 18px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 300;
+}
+
+/* Варианты ответа */
+.answer-list {
+  display: grid;
+  gap: 10px;
+}
+
+.answer-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 300;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.answer-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateX(3px);
+}
+
+.answer-option:disabled {
+  cursor: default;
+}
+
+.answer-key {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.answer-option.selected {
+  border-color: var(--accent);
+  background: rgba(167, 139, 250, 0.12);
+}
+
+.answer-option.correct {
+  border-color: rgba(110, 231, 183, 0.6);
+  background: rgba(110, 231, 183, 0.1);
+}
+
+.answer-option.correct .answer-key {
+  color: var(--level-junior);
+  border-color: rgba(110, 231, 183, 0.5);
+}
+
+.answer-option.wrong {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.answer-option.wrong .answer-key {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+/* Ввод ответа */
+.answer-input {
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.answer-input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.answer-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.answer-input.correct {
+  border-color: rgba(110, 231, 183, 0.6);
+  background: rgba(110, 231, 183, 0.08);
+}
+
+.answer-input.wrong {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.06);
+}
+
+/* Расстановка по порядку */
+.order-pool {
+  display: grid;
+  gap: 8px;
+}
+
+.order-item {
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 300;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, opacity 0.2s, transform 0.2s;
+}
+
+.order-item:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateX(3px);
+}
+
+.order-item.picked {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.order-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  margin: 16px 0;
+  padding: 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.order-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.1);
+  font-size: 11px;
+  font-weight: 300;
+}
+
+.order-chip b {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Обратная связь и подвал урока */
+.answer-feedback {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.75;
+}
+
+.answer-feedback[hidden] {
+  display: none;
+}
+
+.answer-feedback.ok {
+  border-color: rgba(110, 231, 183, 0.5);
+}
+
+.answer-feedback.bad {
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.answer-feedback strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.answer-feedback.ok strong {
+  color: var(--level-junior);
+}
+
+.answer-feedback.bad strong {
+  color: #f87171;
+}
+
+.lesson-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.lesson-footer-group {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.lesson-footer .btn {
+  min-width: 180px;
+  padding: 14px 24px;
+}
+
+.lesson-footer .btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Финал урока */
+.lesson-finish {
+  text-align: center;
+  padding: 28px 0;
+}
+
+.finish-emoji {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 14px;
+}
+
+.lesson-finish h3 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--level-junior);
+}
+
+.lesson-finish p {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 300;
+}
+
+.finish-stats {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.finish-stats span {
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* Адаптация трека */
+@media (max-width: 760px) {
+  .track-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .track-stats {
+    width: 100%;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .lesson-screen-inner {
+    padding: 20px 16px 36px;
+  }
+
+  .map-module {
+    padding: 18px;
+  }
+
+  .map-node {
+    padding: 12px 14px;
+  }
+
+  .map-node-dot {
+    width: 34px;
+    height: 34px;
+    font-size: 11px;
+  }
+
+  .lesson-footer,
+  .lesson-footer-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lesson-footer .btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .answer-option {
+    padding: 14px;
+    font-size: 12px;
   }
 }

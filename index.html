@@ -26,6 +26,7 @@
           <li><a href="#directions">Направления</a></li>
           <li><a href="#path">Путь обучения</a></li>
           <li><a href="#plans">Планы</a></li>
+          <li><a href="#lessons">Уроки</a></li>
           <li><a href="#tools">Инструменты</a></li>
           <li><a href="#contacts">Контакты</a></li>
         </ul>
@@ -313,6 +314,34 @@
       </div>
     </section>
 
+    <!-- Учебный трек: Аналитик данных -->
+    <section class="section" id="lessons">
+      <div class="container">
+        <div class="track-head reveal">
+          <div class="track-head-info">
+            <p class="eyebrow">Учебный трек</p>
+            <h2>Аналитик данных</h2>
+            <p class="track-desc">Excel, SQL, Python, pandas и Power BI — в порядке реальной работы аналитика. Каждый урок: короткая теория и интерактивные задания с проверкой.</p>
+          </div>
+          <div class="track-stats">
+            <div class="track-stat"><strong id="trackPercent">0%</strong><span>пройдено</span></div>
+            <div class="track-stat"><strong id="trackDone">0</strong><span>уроков из <i id="trackTotal">0</i></span></div>
+            <div class="track-stat"><strong id="trackXp">0 XP</strong><span>опыт</span></div>
+            <div class="track-stat"><strong id="trackStreak">🔥 0</strong><span>дней подряд</span></div>
+          </div>
+        </div>
+
+        <div class="track-progress"><span id="trackProgressBar"></span></div>
+
+        <div class="track-map" id="trackMap"></div>
+
+        <!-- Полноэкранный плеер урока -->
+        <div class="lesson-screen" id="lessonScreen" hidden>
+          <div class="lesson-screen-inner" id="lessonScreenInner"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Инструменты -->
     <section class="section" id="tools">
       <div class="container">
@@ -410,12 +439,14 @@
         <a href="#directions">Направления</a>
         <a href="#path">Путь обучения</a>
         <a href="#plans">Планы</a>
+        <a href="#lessons">Уроки</a>
         <a href="#tools">Инструменты</a>
         <a href="#contacts">Контакты</a>
       </nav>
     </div>
   </footer>
 
+  <script src="js/data.js"></script>
   <script src="js/script.js"></script>
 </body>
 </html>
