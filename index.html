@@ -60,6 +60,7 @@
           </ul>
         </div>
 
+        <div class="hero-side">
         <aside class="hero-card" aria-label="Как устроен путь в профессию">
           <p class="hero-card-title">Как устроен путь</p>
           <ol class="mini-path">
@@ -86,6 +87,17 @@
             </li>
           </ol>
         </aside>
+
+          <!-- Маскот: приветствие на главной -->
+          <div class="mascot-hero" id="mascotHero" aria-live="polite">
+            <img class="mascot-hero-img" id="mascotHeroImg" src="img/mascot/idle.png" alt="Маскот платформы — зомби-девочка Зои" width="231" height="556">
+            <div class="mascot-bubble">
+              <span class="mascot-name">Зои</span>
+              <p id="mascotHeroText">Привет! Я Зои — ваш проводник. Выберите направление, а дальше пойдём по карте уроков вместе.</p>
+              <button class="mascot-bubble-close" id="mascotHeroClose" type="button" aria-label="Скрыть подсказку">×</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -322,6 +334,10 @@
             <p class="eyebrow">Учебный трек</p>
             <h2>Аналитик данных</h2>
             <p class="track-desc">Excel, SQL, Python, pandas и Power BI — в порядке реальной работы аналитика. Каждый урок: короткая теория и интерактивные задания с проверкой.</p>
+            <div class="track-companion" id="trackCompanion">
+              <img class="track-companion-img" id="trackCompanionImg" src="img/mascot/arms-crossed.png" alt="Зои ждёт начала обучения" width="181" height="500">
+              <p class="track-companion-text" id="trackCompanionText">Готова начать? Первый урок уже разблокирован — жми на него.</p>
+            </div>
           </div>
           <div class="track-stats">
             <div class="track-stat"><strong id="trackPercent">0%</strong><span>пройдено</span></div>

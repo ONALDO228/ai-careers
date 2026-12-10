@@ -488,6 +488,8 @@ function renderTrackMap() {
 function refreshTrack() {
   renderTrackStats();
   renderTrackMap();
+  renderTrackCompanion();
+  renderHeroMascot();
 }
 
 function closeLessonScreen() {
@@ -540,8 +542,13 @@ function startLessonStep(index, stepIndex) {
 
   if (step.type === 'theory') {
     renderLessonShell(index, stepIndex,
-      '<h3 class="step-title">' + step.title + '</h3>' +
-      '<p class="step-text">' + step.text + '</p>',
+      '<div class="step-with-mascot">' +
+        '<img class="step-mascot" src="img/mascot/thinking.png" alt="Зои объясняет" width="186" height="556">' +
+        '<div>' +
+          '<h3 class="step-title">' + step.title + '</h3>' +
+          '<p class="step-text">' + step.text + '</p>' +
+        '</div>' +
+      '</div>',
       '<button class="btn btn-primary lesson-next" type="button">' + nextLabel + '</button>'
     );
     lessonScreenInner.querySelector('.lesson-next').addEventListener('click', () => goNext(index, stepIndex));
@@ -562,6 +569,18 @@ function startLessonStep(index, stepIndex) {
     renderOrderStep(index, stepIndex);
     return;
   }
+}
+
+function maskFeedback(isRight, title, text) {
+  const pose = isRight ? 'cheer' : 'confused';
+  return '<div class="answer-feedback ' + (isRight ? 'ok' : 'bad') + '">' +
+    '<img class="feedback-mascot" src="img/mascot/' + pose + '.png" alt="' +
+      (isRight ? 'Зои радуется' : 'Зои озадачена') + '" width="186" height="206">' +
+    '<div class="feedback-body">' +
+      '<strong>' + title + '</strong>' +
+      '<span>' + text + '</span>' +
+    '</div>' +
+  '</div>';
 }
 
 function goNext(index, stepIndex) {
@@ -591,7 +610,7 @@ function finishLesson(index) {
 
   renderLessonShell(index, lesson.steps.length,
     '<div class="lesson-finish">' +
-      '<div class="finish-emoji">🎉</div>' +
+      '<img class="finish-mascot" src="img/mascot/cheer.png" alt="Зои поздравляет с пройденным уроком" width="244" height="529">' +
       '<h3>Урок пройден!</h3>' +
       '<p>+' + (isFirstTime ? lesson.xp : 0) + ' XP · серия ' + streak.days + ' дн. подряд</p>' +
       '<div class="finish-stats">' +
@@ -664,8 +683,8 @@ function renderChoiceStep(index, stepIndex) {
       });
 
       feedback.hidden = false;
-      feedback.className = 'answer-feedback ' + (isRight ? 'ok' : 'bad');
-      feedback.innerHTML = '<strong>' + (isRight ? 'Верно' : 'Не совсем') + '</strong>' + step.explanation;
+      feedback.className = '';
+      feedback.outerHTML = maskFeedback(isRight, isRight ? 'Верно' : 'Не совсем', step.explanation);
 
       nextButton.textContent = 'Продолжить';
       return;
@@ -713,8 +732,8 @@ function renderInputStep(index, stepIndex) {
       input.classList.add(isRight ? 'correct' : 'wrong');
 
       feedback.hidden = false;
-      feedback.className = 'answer-feedback ' + (isRight ? 'ok' : 'bad');
-      feedback.innerHTML = '<strong>' + (isRight ? 'Верно' : 'Не совсем') + '</strong>' + step.explanation;
+      feedback.className = '';
+      feedback.outerHTML = maskFeedback(isRight, isRight ? 'Верно' : 'Не совсем', step.explanation);
 
       nextButton.textContent = 'Продолжить';
       return;
@@ -789,10 +808,13 @@ function renderOrderStep(index, stepIndex) {
       answered = true;
       const isRight = chosen.every((id, i) => id === i);
 
+      const feedbackText = isRight
+        ? step.explanation
+        : 'Правильный порядок: ' + step.items.map((t, i) => (i + 1) + '. ' + t).join(' → ') + '. ' + step.explanation;
+
       feedback.hidden = false;
-      feedback.className = 'answer-feedback ' + (isRight ? 'ok' : 'bad');
-      feedback.innerHTML = '<strong>' + (isRight ? 'Верно' : 'Порядок другой') + '</strong>' +
-        (isRight ? step.explanation : 'Правильный порядок: ' + step.items.map((t, i) => (i + 1) + '. ' + t).join(' → ') + '. ' + step.explanation);
+      feedback.className = '';
+      feedback.outerHTML = maskFeedback(isRight, isRight ? 'Верно' : 'Порядок другой', feedbackText);
 
       resetButton.hidden = true;
       nextButton.textContent = 'Продолжить';
@@ -805,6 +827,102 @@ function renderOrderStep(index, stepIndex) {
   sync();
 }
 
+/* ============================================================
+   Маскот Зои: позы, приветствие, реакции на действия в уроках
+   Изображения лежат в img/mascot
+   ============================================================ */
+
+const MASCOT_IMG = (pose) => 'img/mascot/' + pose + '.png';
+
+// Позы маскота и подписи к ним
+const MASCOT_POSES = {
+  idle: { alt: 'Зои приветствует', text: 'Привет! Я Зои — ваш проводник по миру аналитики.' },
+  thinking: { alt: 'Зои задумалась', text: 'Хм, давай подумаем вместе.' },
+  armsCrossed: { alt: 'Зои ждёт', text: 'Готова начать? Первый урок уже разблокирован.' },
+  cheer: { alt: 'Зои радуется', text: 'Верно! Так держать.' },
+  confused: { alt: 'Зои озадачена', text: 'Почти! Давай разберёмся, где оступились.' },
+  shiver: { alt: 'Зои волнуется', text: 'Ой, не страшно — ошибки помогают учиться. Попробуем ещё раз?' },
+  angry: { alt: 'Зои ворчит', text: 'Эй, роботы-зомби тоже хотят учиться!' },
+  sleep: { alt: 'Зои уснула', text: 'Заскучала… а ты что не читаешь?' },
+  sitting: { alt: 'Зои отдыхает', text: 'Присядь, передохни. Следующий урок — когда будешь готов.' },
+  walking: { alt: 'Зои идёт вперёд', text: 'Идём вперёд — следующий шаг совсем рядом.' },
+  lying: { alt: 'Зои лежит', text: 'Устала… но я горжусь твоим прогрессом!' },
+  back: { alt: 'Зои смотрит на карту', text: 'Смотри на карту — после урока откроется следующий.' },
+  neutral: { alt: 'Зои слушает', text: 'Я рядом, если понадобится подсказка.' }
+};
+
+const HERO_GREETINGS = {
+  start: { pose: 'idle', text: 'Привет! Я Зои — ваш проводник. Выберите направление, а дальше пойдём по карте уроков вместе.' },
+  returning: { pose: 'cheer', text: 'С возвращением! Твой прогресс на месте — продолжим с того места, где остановились?' },
+  complete: { pose: 'lying', text: 'Весь трек пройден! Я и заслуженно устала — а ты молодец.' },
+  idle: { pose: 'sleep', text: 'Скучаю… откроем урок и продвинемся дальше?' }
+};
+
+const heroImg = document.getElementById('mascotHeroImg');
+const heroText = document.getElementById('mascotHeroText');
+const heroBox = document.getElementById('mascotHero');
+const trackCompanionImg = document.getElementById('trackCompanionImg');
+const trackCompanionText = document.getElementById('trackCompanionText');
+
+// Плавная смена позы с лёгким «подпрыгиванием»
+function showPose(imgEl, pose) {
+  if (!imgEl) return;
+  const meta = MASCOT_POSES[pose] || MASCOT_POSES.idle;
+  if (!imgEl.src.endsWith(MASCOT_IMG(pose))) {
+    imgEl.src = MASCOT_IMG(pose);
+    imgEl.alt = meta.alt;
+  }
+  imgEl.classList.remove('pop');
+  void imgEl.offsetWidth;
+  imgEl.classList.add('pop');
+}
+
+// Приветствие на первом экране, зависящее от прогресса
+function renderHeroMascot() {
+  if (!heroImg) return;
+  const state = loadTrackState();
+  const total = ALL_LESSONS.length;
+  let key = 'start';
+
+  if (state.done.length >= total && total > 0) key = 'complete';
+  else if (state.done.length > 0) key = 'returning';
+
+  const greeting = HERO_GREETINGS[key];
+  showPose(heroImg, greeting.pose);
+  heroText.textContent = greeting.text;
+}
+
+const heroClose = document.getElementById('mascotHeroClose');
+if (heroClose && heroBox) {
+  heroClose.addEventListener('click', () => {
+    heroBox.hidden = true;
+  });
+}
+
+// Спутник у карты: подсказка в зависимости от текущего урока
+function renderTrackCompanion() {
+  if (!trackCompanionImg) return;
+  const state = loadTrackState();
+  const total = ALL_LESSONS.length;
+  const nextIndex = ALL_LESSONS.findIndex((lesson) => !state.done.includes(lesson.id));
+
+  if (state.done.length >= total && total > 0) {
+    showPose(trackCompanionImg, 'lying');
+    trackCompanionText.textContent = 'Ты прошёл весь трек! Зои очень устала, но гордится тобой.';
+    return;
+  }
+
+  if (state.done.length === 0) {
+    showPose(trackCompanionImg, 'armsCrossed');
+    trackCompanionText.textContent = 'Готова начать? Первый урок уже разблокирован — жми на него.';
+    return;
+  }
+
+  showPose(trackCompanionImg, 'walking');
+  trackCompanionText.textContent = 'Впереди урок ' + (nextIndex + 1) + ' из ' + total + '. Зои уже дождалась — продолжаем?';
+}
+
 refreshTrack();
+
 
 
